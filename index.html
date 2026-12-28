@@ -39,7 +39,7 @@ button{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gra
 </div><div class="toast" id="toast"></div>
 <script>
 // 当日数据配置（自动同步任务只更新此处）
-const CONFIG={date:"2026-12-28",game:"dlt",main:[1,15,17,32,34],mainExtra:[3,5],comp:[1,8,15,17,32,34],compExtra:[3,5],updated:"2026-12-28 12:10"};
+const CONFIG={date:"2026-12-28",game:"dlt",main:[1,15,17,32,34],mainExtra:[3,5],comp:[1,8,15,17,32,34],compExtra:[3,5],updated:"2026-12-28 21:44",reviewNote:"🌙 第26149期开奖：前区01 15 18 23 33，后区06 07｜主推中前区01、15，后区0个，未中奖0元｜复式6注均未中奖0元"};
 const WX={1:"水",6:"水",2:"火",7:"火",3:"木",8:"木",4:"金",9:"金",5:"土",0:"土"};
 const LUCKY=["鸿运当头，福星高照 ✨","金玉满堂，喜气盈门 🧧","紫气东来，福禄双全 🏮","财源广进，吉祥如意 🎋","福星照耀，好运连连 🌟"];
 function seedRand(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296}}
@@ -63,7 +63,7 @@ if(ds===CONFIG.date&&game===CONFIG.game){D=CONFIG}else{D={date:ds,game,...gen(ds
 const isDlt=game==="dlt",gname=isDlt?"超级大乐透":"双色球";
 const wk=["周日","周一","周二","周三","周四","周五","周六"][dow];
 document.getElementById("dateLine").textContent=ds+"（"+wk+"）· "+gname+" · "+drawNote;
-document.getElementById("lucky").textContent=LUCKY[now.getDate()%LUCKY.length];
+document.getElementById("lucky").textContent=(ds===CONFIG.date&&CONFIG.reviewNote)?CONFIG.reviewNote:LUCKY[now.getDate()%LUCKY.length];
 function render(id,nums,extra){const el=document.getElementById(id);el.innerHTML="";
  nums.forEach(n=>el.innerHTML+='<div class="ball"><b>'+String(n).padStart(2,"0")+'</b><i>'+WX[n%10]+'</i></div>');
  extra.forEach(n=>el.innerHTML+='<div class="ball blue"><b>'+String(n).padStart(2,"0")+'</b><i>'+WX[n%10]+'</i></div>')}
