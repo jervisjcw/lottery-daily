@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日彩票工作台 · 鸿运版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#c8102e,#7a0a16 60%,#5c060f);color:#fff3d6;min-height:100vh;padding:18px 14px 40px}
+.wrap{max-width:560px;margin:0 auto}
+.fu{width:74px;height:74px;margin:6px auto 4px;background:#a50d1d;border:3px solid #e8b84b;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;border-radius:12px}
+.fu span{transform:rotate(-45deg);font-size:42px;color:#ffd76a;font-weight:800}
+h1{text-align:center;font-size:27px;letter-spacing:2px;color:#ffe9b0;margin-top:16px}
+.sub{text-align:center;color:#ffc9a3;font-size:14px;margin:8px 0 4px}
+.lucky{text-align:center;color:#ffd76a;font-size:15px;margin-bottom:16px}
+.card{background:linear-gradient(160deg,#fff8ea,#ffeecb);color:#5c060f;border:3px solid #e8b84b;border-radius:20px;padding:18px 16px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.tag{background:#c8102e;color:#ffe9b0;font-size:12px;padding:3px 10px;border-radius:99px}
+.balls{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 6px}
+.ball{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ff7a6b,#c8102e 65%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #e8b84b}
+.ball b{font-size:20px;line-height:1}.ball i{font-style:normal;font-size:11px;color:#ffe9b0}
+.ball.blue{background:radial-gradient(circle at 32% 28%,#6db3ff,#1450b4 65%)}
+.meta{font-size:13px;color:#8a5a2b;margin:6px 0 12px;line-height:1.6}
+button{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,#c8102e,#e0342f);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.note{background:rgba(255,233,176,.12);border:1px solid rgba(232,184,75,.6);border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.8;color:#ffe9b0;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:11px 20px;border-radius:99px;font-size:14px;display:none}
+</style></head><body><div class="wrap">
+<div class="fu"><span>福</span></div>
+<h1>每日彩票工作台</h1>
+<div class="sub" id="dateLine"></div>
+<div class="lucky" id="lucky"></div>
+<div class="card"><h2>🎯 主推一注 <span class="tag">1注 · 2元</span></h2>
+<div class="balls" id="mainBalls"></div><div class="meta" id="mainMeta"></div>
+<button onclick="copyPick('main')">📋 复制发给彩票店</button></div>
+<div class="card"><h2>🧧 复式推荐 <span class="tag" id="compTag"></span></h2>
+<div class="balls" id="compBalls"></div><div class="meta" id="compMeta"></div>
+<button onclick="copyPick('comp')">📋 复制复式发给彩票店</button></div>
+<div class="note">⚖️ 二选一买就行：复式已包含主推那一注，别两张都买。复式只是覆盖注数与花费同比例增加，单注概率不变。<br>
+🌙 每晚21:40开奖后自动复盘命中与奖金。<br>
+🔮 玄学氛围仅供娱乐，不影响开奖概率。开奖独立随机，模型不提高单注中奖概率（双色球一等奖1/17,721,088，大乐透1/21,425,712）。理性购彩，量力而行。</div>
+</div><div class="toast" id="toast"></div>
+<script>
+// 当日数据配置（自动同步任务只更新此处）
+const CONFIG={date:"2026-12-28",game:"dlt",main:[1,15,17,32,34],mainExtra:[3,5],comp:[1,8,15,17,32,34],compExtra:[3,5],updated:"2026-12-28 12:10"};
+const WX={1:"水",6:"水",2:"火",7:"火",3:"木",8:"木",4:"金",9:"金",5:"土",0:"土"};
+const LUCKY=["鸿运当头，福星高照 ✨","金玉满堂，喜气盈门 🧧","紫气东来，福禄双全 🏮","财源广进，吉祥如意 🎋","福星照耀，好运连连 🌟"];
+function seedRand(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296}}
+function pick(rng,n,k){const a=[...Array(n)].map((_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k).sort((x,y)=>x-y)}
+function score(f,hi){let s=f.filter(x=>x>hi).length*18;const z=[0,0,0];f.forEach(x=>z[x<=12?0:x<=24?1:2]++);if(z.every(v=>v>0))s+=15;const odd=f.filter(x=>x%2).length;if(Math.abs(odd-f.length/2)<=.5)s+=12;const sum=f.reduce((a,b)=>a+b,0);if(sum>=70&&sum<=120)s+=12;if(f.some((x,i)=>i&&x-f[i-1]===1))s-=25;if(new Set(f.map(x=>x%10)).size===f.length)s+=10;return s}
+function gen(dateStr,game){const rng=seedRand(dateStr+game);let best=null;
+ for(let i=0;i<60000;i++){const f=game==="dlt"?pick(rng,35,5):pick(rng,33,6);const e=game==="dlt"?pick(rng,12,2):pick(rng,16,1);const s=score(f,31);if(!best||s>best.s)best={s,f,e}}
+ // 复式扩一号
+ let bc=null;const maxN=game==="dlt"?35:33;
+ for(let c=1;c<=maxN;c++){if(best.f.includes(c))continue;const f=[...best.f,c].sort((a,b)=>a-b);const s=score(f,31);if(!bc||s>bc.s)bc={s,f}}
+ return{main:best.f,mainExtra:best.e,comp:bc.f,compExtra:best.e}}
+const now=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Shanghai"}));
+const ds=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+const dow=now.getDay(); // 0周日
+let game,drawNote;
+if([1,3,6].includes(dow)){game="dlt";drawNote="今晚21:25开奖"}
+else if([2,4,0].includes(dow)){game="ssq";drawNote="今晚21:15开奖"}
+else{game="dlt";drawNote="周五无开奖，提前备周六大乐透"}
+let D;
+if(ds===CONFIG.date&&game===CONFIG.game){D=CONFIG}else{D={date:ds,game,...gen(ds,game)}}
+const isDlt=game==="dlt",gname=isDlt?"超级大乐透":"双色球";
+const wk=["周日","周一","周二","周三","周四","周五","周六"][dow];
+document.getElementById("dateLine").textContent=ds+"（"+wk+"）· "+gname+" · "+drawNote;
+document.getElementById("lucky").textContent=LUCKY[now.getDate()%LUCKY.length];
+function render(id,nums,extra){const el=document.getElementById(id);el.innerHTML="";
+ nums.forEach(n=>el.innerHTML+='<div class="ball"><b>'+String(n).padStart(2,"0")+'</b><i>'+WX[n%10]+'</i></div>');
+ extra.forEach(n=>el.innerHTML+='<div class="ball blue"><b>'+String(n).padStart(2,"0")+'</b><i>'+WX[n%10]+'</i></div>')}
+render("mainBalls",D.main,D.mainExtra);render("compBalls",D.comp,D.compExtra);
+document.getElementById("mainMeta").textContent=(isDlt?"前区":"红球")+" "+D.main.map(n=>String(n).padStart(2,"0")).join(" ")+"　"+(isDlt?"后区":"蓝球")+" "+D.mainExtra.map(n=>String(n).padStart(2,"0")).join(" ");
+document.getElementById("compMeta").textContent=(isDlt?"前区":"红球")+" "+D.comp.map(n=>String(n).padStart(2,"0")).join(" ")+"　"+(isDlt?"后区":"蓝球")+" "+D.compExtra.map(n=>String(n).padStart(2,"0")).join(" ");
+document.getElementById("compTag").textContent=isDlt?"6注 · 12元":"7注 · 14元";
+function copyPick(k){const pad=a=>a.map(n=>String(n).padStart(2,"0")).join(" ");
+ const t=k==="main"
+  ?"老板，麻烦打一注"+gname+"："+(isDlt?"前区":"红球")+pad(D.main)+"，"+(isDlt?"后区":"蓝球")+pad(D.mainExtra)+"，1注2元，不追加。打好麻烦拍票面给我核对，谢谢！"
+  :"老板，麻烦打一注"+gname+"复式："+(isDlt?"前区":"红球")+pad(D.comp)+"，"+(isDlt?"后区":"蓝球")+pad(D.compExtra)+"，共"+(isDlt?"6注12元":"7注14元")+"，不追加。打好麻烦拍票面给我核对，谢谢！";
+ const done=()=>{const el=document.getElementById("toast");el.textContent="已复制，粘贴发给彩票店老板即可";el.style.display="block";setTimeout(()=>el.style.display="none",2200)};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>fallback(t,done))}else fallback(t,done)}
+function fallback(t,done){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}
+// 实时数据：打开页面即拉最新，之后每5分钟与切回前台时自动刷新
+async function refreshLive(){try{const r=await fetch("/api/data?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const d=await r.json();
+ if(d&&d.date===ds&&d.main){D={...D,...d};render("mainBalls",D.main,D.mainExtra);render("compBalls",D.comp,D.compExtra);
+ document.getElementById("mainMeta").textContent=(isDlt?"前区":"红球")+" "+D.main.map(n=>String(n).padStart(2,"0")).join(" ")+"　"+(isDlt?"后区":"蓝球")+" "+D.mainExtra.map(n=>String(n).padStart(2,"0")).join(" ");
+ document.getElementById("compMeta").textContent=(isDlt?"前区":"红球")+" "+D.comp.map(n=>String(n).padStart(2,"0")).join(" ")+"　"+(isDlt?"后区":"蓝球")+" "+D.compExtra.map(n=>String(n).padStart(2,"0")).join(" ");
+ if(d.reviewNote){document.getElementById("lucky").textContent=d.reviewNote}}}catch(e){}}
+refreshLive();setInterval(refreshLive,5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLive()});
+</script></body></html>
